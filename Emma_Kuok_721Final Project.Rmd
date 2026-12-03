@@ -1,0 +1,400 @@
+---
+title: 'Biostat 721: Final Project'
+author: "Emma Kuok"
+date: "`r Sys.Date()`"
+output:
+  word_document: default
+  pdf_document: default
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(
+  echo = TRUE,
+  message = FALSE,
+  warning = FALSE
+)
+```
+
+```{r, include = FALSE}
+# Importing necessary libraries
+# for the project
+library(dplyr)
+library(ggplot2)
+library(gt)
+library(lintr)
+library(readr)
+library(tidyverse)
+
+# Importing our data mortality
+mortality <- readr::read_csv(here::here("mortality_data.csv"))
+
+```
+
+```{r, echo = FALSE}
+# Identify the versions of the R-Packages for
+# this project
+packages <- c("dplyr", "ggplot2", "gt", "lintr",
+              "readr", "tidyverse")
+package_versions <- data.frame(
+  Package = packages,
+  Version = sapply(packages, \(x) as.character(packageVersion(x)))
+)
+
+# Outputting the versions as a table format
+package_version_table <- package_versions |>
+  dplyr::arrange(Package, Version)
+
+package_version_table |>
+  gt::gt() |>
+  gt::tab_options(
+    container.width = gt::pct(100),
+    table.width = gt::pct(60),
+    table.align = "center",
+    heading.align = "center"
+  ) |>
+  gt::tab_header(
+    title = "R and Package Versions for Final Project",
+    subtitle = R.version.string
+  )
+
+
+```
+
+# Part 1: 
+This portion consist of 10,000 simulations for each of the eight combinations of sample size (n= 10, 20, 40, 100) with the true mortality proportion(θ - 0.05, 0.15) to compare between the Exact, Wilson, and Asymptotic confidence interval (CI). I set a random seed in this simulation to make the results reproducible, and further allow the empirical coverage probability and average output results to be generated (Table 2- Coverage; Table 3).
+```{r, include = FALSE}
+# Simulate one sample for a given n and true mortality proportion,
+# then compare the three methods' coverage and average interval width.
+
+run_simulation <- function(n, theta, nsim = 10000) {
+  sim <- replicate(nsim, {
+    # Generate the number of deaths in one binomial sample.
+    deaths <- rbinom(1, size = n, prob = theta)
+    # Calculate Exact, Wilson, and Asymptotic interval using
+    # the given sample
+    ci <- Hmisc::binconf(deaths, n, method = "all")
+
+    # Outputting the coverage and CI width for the methods
+    c(
+      Exact_covered = ci["Exact", "Lower"] <= theta &&
+        theta <= ci["Exact", "Upper"],
+      Exact_width = ci["Exact", "Upper"] - ci["Exact", "Lower"],
+
+      Wilson_covered = ci["Wilson", "Lower"] <= theta &&
+        theta <= ci["Wilson", "Upper"],
+      Wilson_width = ci["Wilson", "Upper"] - ci["Wilson", "Lower"],
+
+      Asymptotic_covered = ci["Asymptotic", "Lower"] <= theta &&
+        theta <= ci["Asymptotic", "Upper"],
+      Asymptotic_width = ci["Asymptotic", "Upper"] -
+        ci["Asymptotic", "Lower"]
+    )
+  })
+
+
+  data.frame(
+    n = n,
+    theta = theta,
+    method = c("Exact", "Wilson", "Asymptotic"),
+    coverage = c(
+      mean(sim["Exact_covered", ]),
+      mean(sim["Wilson_covered", ]),
+      mean(sim["Asymptotic_covered", ])
+    ),
+    average_width = c(
+      mean(sim["Exact_width", ]),
+      mean(sim["Wilson_width", ]),
+      mean(sim["Asymptotic_width", ])
+    )
+  )
+}
+
+# Fix the random-number sequence for the simulation to be
+# reproducible
+set.seed(123)
+
+results <- data.frame()
+
+# Run the simulation for all 4 sample sizes and both true
+# proportions
+for (n in c(10, 20, 40, 100)){
+  for (theta in c(0.05, 0.15)){
+    results <- rbind(
+      results,
+      run_simulation(n, theta, nsim = 10000)
+    )
+  }
+}
+
+```
+
+
+```{r, include = FALSE}
+# Keep the variables needed for the coverage summary
+wide_results <- results |>
+  dplyr::select(n, theta, method, coverage) |>
+  # Put each interval method in its own column
+  # for comparison
+  tidyr::pivot_wider(
+    names_from = method,
+    values_from = coverage,
+    names_glue = "{method}_coverage"
+  )
+
+# Sort the conditions and arrange columns for the final
+# table
+coverage_result <- wide_results |>
+  dplyr::arrange(n, theta) |>
+  dplyr::select(n,
+                theta,
+                Exact_coverage,
+                Wilson_coverage,
+                Asymptotic_coverage) |>
+  # Show each sample once, for readability
+  dplyr::mutate(
+    sample_size = ifelse(duplicated(n), "", as.character(n))
+  ) |>
+  # Replace n with the display column and place before theta
+  dplyr::select(-n) |>
+  dplyr::relocate(sample_size, .before = theta)
+```
+##
+
+```{r, echo = FALSE}
+# Generating  Coverage table with proper column labels
+coverage_result |>
+  gt::gt() |>
+  gt::cols_label(
+    sample_size = "Sample Size",
+    theta = "True Mortality Proportion (θ)",
+    Exact_coverage = "Exact",
+    Wilson_coverage = "Wilson",
+    Asymptotic_coverage = "Asymptotic"
+  ) |>
+  # Reformatting our results with the proper decimal places
+  gt::fmt_number(
+    columns = c(Exact_coverage, Wilson_coverage, Asymptotic_coverage),
+    decimals = 3
+  ) |>
+  # Generating details (i.e, title, borders)
+  gt::tab_header(
+    title = "Simulated Coverage Probability",
+    subtitle = "By sample size, true mortality proportion,
+    and interval method with 10,000 simulations per condition"
+  ) |>
+  gt::tab_style(
+    style = gt::cell_borders(
+      sides = "all",
+      color = "gray",
+      weight = gt::px(1)
+    ),
+    locations = gt::cells_body()
+  )
+```
+
+```{r, include = FALSE}
+# Organizing necessary variables for CI width results
+wide_results2 <- results |>
+  dplyr::select(n, theta, method, average_width) |>
+  tidyr::pivot_wider(
+    names_from = method,
+    values_from = average_width,
+    names_glue = "{method}_width"
+  )
+# Arranging variables and formatting for table
+avgwidth_result <- wide_results2 |>
+  dplyr::arrange(n, theta) |>
+  dplyr::select(n, theta, Exact_width, Wilson_width, Asymptotic_width) |>
+  dplyr::mutate(
+    sample_size = ifelse(duplicated(n), "", as.character(n))
+  ) |>
+  dplyr::select(-n) |>
+  dplyr::relocate(sample_size, .before = theta)
+```
+##
+
+```{r, echo = FALSE}
+# Generate CI width table based on avgwidth_result
+avgwidth_result |>
+  gt::gt() |>
+  gt::cols_label(
+    sample_size = "Sample Size (n)",
+    theta = "True Mortality Proportion (θ)",
+    Exact_width = "Exact",
+    Wilson_width = "Wilson",
+    Asymptotic_width = "Asymptotic"
+  ) |>
+  # Generating results with proper rounding
+  gt::fmt_number(
+    columns = c(Exact_width, Wilson_width, Asymptotic_width),
+    decimals = 3
+  ) |>
+  #Generating table details (i.e, title, cell border,etc.)
+  gt::tab_header(
+    title = "Average 95% Confidence Interval Width",
+    subtitle = "By sample size, true mortality proportion,
+    and interval method with 10,000 simulations per condition"
+  ) |>
+  gt::tab_style(
+    style = gt::cell_borders(
+      sides = "all",
+      color = "gray",
+      weight = gt::px(1)
+    ),
+    locations = gt::cells_body()
+  )
+
+```
+
+## 
+Additionally, I have utilized the results from Table 2 and 3 to create the Coverage Probability Plot (Figure 1) and Mean Confidence Interval Plot (Figure 2), with separated plot panels within in respect to each θ value. 
+
+```{r, echo = FALSE}
+# Constructing our plot for coverage corresponding to theta
+coverage_plot <- ggplot(
+  results,
+  aes(x = n, y = coverage, color = method, group = method)
+) +
+  # Include a dashed line to indicate 0.95 coverage
+  geom_hline(yintercept = 0.95, linetype = "dashed") +
+  geom_line() +
+  geom_point(size = 2) +
+  facet_wrap(~ theta, labeller = label_both) +
+  scale_x_continuous(breaks = c(10, 20, 40, 100)) +
+  labs(
+    title = "Figure 1. Coverage Probability by Sample Size",
+    subtitle = "Faceted by true mortality proportion (θ)",
+    x = "Sample Size (n)",
+    y = "Coverage Probability",
+    caption = "**Dashed line marks the 0.95 target",
+    color = "Interval Method: "
+  ) +
+  theme_minimal() +
+  theme(legend.position = "bottom") +
+  theme(
+    plot.title = element_text(hjust = 0.5),
+    plot.subtitle = element_text(hjust = 0.5)
+  )
+coverage_plot
+
+```
+
+```{r, echo = FALSE}
+# Average Width Plot under a certain theta
+width_plot <- ggplot(
+  results,
+  aes(x = n, y = average_width, color = method, group = method)
+) +
+  geom_line() +
+  geom_point(size = 2) +
+  facet_wrap(~ theta, labeller = label_both) +
+  scale_x_continuous(breaks = c(10, 20, 40, 100)) +
+  labs(
+    title = "Figure 2. Mean 95% CI Width by Sample Size",
+    subtitle = "Faceted by true mortality proportion",
+    x = "Sample size (n)",
+    y = "Average interval width",
+    color = "Interval method: "
+  ) +
+  theme_minimal() +
+  theme(legend.position = "bottom") +
+  theme(
+    plot.title = element_text(hjust = 0.5),
+    plot.subtitle = element_text(hjust = 0.5)
+  )
+
+width_plot
+
+```
+
+## Part 2:
+As sample size increases, the average CI width decreases for all three methods. The Exact interval has the highest coverage across the simulated conditions, while the narrower Asymptotic interval consistently undercovers. I select the  Wilson interval because its coverage is generally closest to the 0.95 coverage while its intervals are narrower than the Exact intervals 
+
+
+## Part 3:
+Using the Wilson method, I analyzed 62 patient records and treated −999 as missing. The overall estimate included 61 patients and found 5 deaths (proportion = 0.082; 95% CI: 0.036–0.178). Sex-specific estimates included 59 patients with known death status and sex: 1 death among 34 males (proportion = 0.029; 95% CI: 0.002–0.149) and 4 among 25 females (proportion = 0.160; 95% CI: 0.064–0.347; Table 4).
+
+```{r, include =FALSE}
+#view the data to see what criteria needed to be modified
+head(mortality)
+
+# Convert the -999 missing codes to NA + proper labels of male and female
+mortality <- mortality |>
+  mutate(
+    death = na_if(as.numeric(death), -999),
+    sex = na_if(as.character(sex), "-999"),
+    sex = recode(sex, M = "Male", F = "Female")
+  )
+
+
+# Create one result row and its Wilson 95% CI
+make_result <- function(group, data) {
+  deaths <- sum(data$death == 1)
+  n_patients <- nrow(data)
+  ci <- Hmisc::binconf(deaths, n_patients, method = "wilson")
+
+  data.frame(
+    Group = group,
+    N = n_patients,
+    Deaths = deaths,
+    Proportion = ci[1, "PointEst"],
+    `Lower 95% CI` = ci[1, "Lower"],
+    `Upper 95% CI` = ci[1, "Upper"],
+    check.names = FALSE
+  )
+}
+
+# Overall estimate: death status must be known
+overall_data <- mortality |>
+  filter(!is.na(death))
+
+# Sex-specific estimates: both death status and sex must be known
+by_sex_data <- mortality |>
+  filter(!is.na(death), !is.na(sex))
+
+overall_row <- make_result("Overall", overall_data)
+
+sex_rows <- do.call(rbind, lapply(split(by_sex_data, by_sex_data$sex),
+                                  function(d) {
+                                    make_result(unique(d$sex), d)
+                                  }))
+```
+
+```{r, echo =FALSE}
+#Creating the Final Table
+final_table <- dplyr::bind_rows(overall_row, sex_rows) |>
+  dplyr::mutate(
+    Group = factor(Group, levels = c("Overall", "Male", "Female"))
+  ) |>
+  dplyr::arrange(Group)
+
+final_table |>
+  gt::gt() |>
+  gt::fmt_number(columns = c(N, Deaths), decimals = 0) |>
+  gt::fmt_number(
+    columns = c(Proportion, `Lower 95% CI`, `Upper 95% CI`),
+    decimals = 3
+  ) |>
+  gt::tab_style(
+    style = gt::cell_borders(
+      sides = "all",
+      color = "gray",
+      weight = gt::px(1)
+    ),
+    locations = gt::cells_body()
+  ) |>
+  gt::tab_header(
+    title = "Mortality Proportions and 95% Wilson Confidence Intervals",
+    subtitle = paste(
+      "Overall estimates include patients with known death status;",
+      "sex-specific estimates also require known sex"
+    )
+  )
+```
+
+**Note: The codes were evaluated with missing data such that one patients with unknown death status was excluded from the overall estimate (N = 61); two patients were missing sex were excluded from sex-specific estimates(Total N = 59).
+
+```{r, include = FALSE}
+# Checking for code structure and format for readability
+lintr::lint("Emma_Kuok_721Final Project.Rmd")
+```
