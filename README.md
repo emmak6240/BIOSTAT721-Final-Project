@@ -17,6 +17,6 @@ This project evaluates three 95% confidence interval estimation methods (Exact b
    install.packages(c("dplyr", "gt", "ggplot2", "lintr", "readr", "tidyverse"))
    ```
 5. Execute the file by selecting 'Knit' --> 'Knit to Word' to generate the finalized Word Document output: `Emma_Kuok_721Final-Project.docx`
-6. 
+
 ## Author and Date
 Emma Kuok (Updated: 12/03/2026)
