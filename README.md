@@ -12,7 +12,7 @@ This project evaluates three 95% confidence interval estimation methods (Exact b
 1. Download all the files above into a designated folder.
 2. Open RStudio Project: select `BIOSTAT721-Final-Project.Rproj` to open the project in RStudio. This will automatically set the working directory to the repository root.
 3. Open `Emma_Kuok_721Final Project.Rmd`
-4. Install the following libraries if you have not done so (if some of the libraries were already installed, only install the ones needed in the Console):
+4. Install the following libraries in the Console in RStudio if you have not done so (if some of the libraries were already installed, only install the ones needed):
    ```r
    install.packages(c("dplyr", "gt", "ggplot2", "lintr", "readr", "tidyverse"))
    ```
