@@ -1,6 +1,6 @@
 # BIOSTAT721-Final-Project
 ## Overview
-This project investigates the performance of three 95% confidence interval estimation methods (Exact binomial, Wilson, and Asymptotic) for rare disease mortality proportions. First, a simulation study compares empirical coverage probability and average interval width across varying sample sizes (n = {10, 20, 40, 100}) and true mortality rates (theta = {0.05, 0.15}). The best-performing method is then applied to cleaned patient data (`mortality_data.csv`) to estimate overall and sex-stratified mortality proportions.
+This project evaluates three 95% confidence interval estimation methods (Exact binomial, Wilson, and Asymptotic) for rare-disease mortality proportions. First, a simulation study compares empirical coverage probability and average interval width across varying sample sizes (n = {10, 20, 40, 100}) and true mortality rates (theta = {0.05, 0.15}). The best-performing method is then applied to cleaned patient data (`mortality_data.csv`) to estimate overall and sex-stratified mortality proportions.
 
 ## Files
 - `BIOSTAT721-Pinal-Project.Rproj`: RStudio project file that manages the workspace environment, automatically sets the working directory to the project root, and ensures relative file paths (such as loading `mortality_data.csv`) run reproducibly across machines.
@@ -9,3 +9,6 @@ This project investigates the performance of three 95% confidence interval estim
 - `mortality_data.csv`: Raw patient dataset used in the empirical phase of the analysis to clean records and estimate overall and sex-stratified rare disease mortality proportions.
 
 ## Processing Data 
+
+## Author and Date
+Emma Kuok (Updated: 12/03/2026)
