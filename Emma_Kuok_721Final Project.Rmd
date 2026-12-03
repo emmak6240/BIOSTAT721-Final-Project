@@ -307,11 +307,11 @@ width_plot
 
 ```
 
-## Part 2:
+# Part 2:
 As sample size increases, the average CI width decreases for all three methods. The Exact interval has the highest coverage across the simulated conditions, while the narrower Asymptotic interval consistently undercovers. I select the  Wilson interval because its coverage is generally closest to the 0.95 coverage while its intervals are narrower than the Exact intervals 
 
 
-## Part 3:
+# Part 3:
 Using the Wilson method, I analyzed 62 patient records and treated −999 as missing. The overall estimate included 61 patients and found 5 deaths (proportion = 0.082; 95% CI: 0.036–0.178). Sex-specific estimates included 59 patients with known death status and sex: 1 death among 34 males (proportion = 0.029; 95% CI: 0.002–0.149) and 4 among 25 females (proportion = 0.160; 95% CI: 0.064–0.347; Table 4).
 
 ```{r, include =FALSE}
@@ -392,9 +392,12 @@ final_table |>
   )
 ```
 
-**Note: The codes were evaluated with missing data such that one patients with unknown death status was excluded from the overall estimate (N = 61); two patients were missing sex were excluded from sex-specific estimates(Total N = 59).
+**Note: The codes were evaluated with missing data such that one patients with unknown death status was excluded from the overall estimate (N = 61); two patients were missing sex were excluded from sex-specific estimates (Total N = 59).
 
 ```{r, include = FALSE}
 # Checking for code structure and format for readability
 lintr::lint("Emma_Kuok_721Final Project.Rmd")
 ```
+
+## AI Disclosure:
+This project consisted with the usage of AI (ChatGPT) to modify the format of the graphs and tables to be readable, assist with code debugging, and referenceing to code formats/templates in order to generate the results.
