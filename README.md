@@ -9,14 +9,14 @@ This project evaluates three 95% confidence interval estimation methods (Exact b
 - `mortality_data.csv`: Raw patient dataset used in the empirical phase of the analysis to clean records and estimate overall and sex-stratified rare disease mortality proportions.
 
 ## Reproducibility and Instructions
-1. Download all the files above into a designated folder.
+1. Download all the files above into a designated folder of your choice. 
 2. Open RStudio Project: select `BIOSTAT721-Final-Project.Rproj` to open the project in RStudio. This will automatically set the working directory to the repository root.
-3. Open `Emma_Kuok_721Final Project.Rmd`
-4. Install the following libraries if you have not done so (if some of the libraries were already installed, only install the ones needed in the Console):
+3. Open `Emma_Kuok_721Final Project.Rmd`, which consists of all the code and the outputs for the final project. 
+4. Install the following libraries in the Console in RStudio if you have not done so (if some of the libraries were already installed, only install the ones needed):
    ```r
    install.packages(c("dplyr", "gt", "ggplot2", "lintr", "readr", "tidyverse"))
    ```
 5. Execute the file by selecting 'Knit' --> 'Knit to Word' to generate the finalized Word Document output: `Emma_Kuok_721Final-Project.docx`
-6. 
+
 ## Author and Date
 Emma Kuok (Updated: 12/03/2026)
